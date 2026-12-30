@@ -127,3 +127,37 @@ kbd {
   margin: 0 3px;
   color: var(--texto-sutil);
 }
+
+.marca {
+  margin-left: 8px;
+  padding: 1px 6px;
+  background: var(--acento);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pie {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borde);
+}
+
+.dato {
+  margin: 0 0 4px;
+  color: var(--texto-sutil);
+}
+
+/* La ruta puede ser larga y no debe desbordar la ventana. */
+.ruta {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.version {
+  margin: 8px 0 0;
+}

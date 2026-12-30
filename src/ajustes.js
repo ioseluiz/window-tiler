@@ -4,12 +4,14 @@
  *
  * Muestra el catalogo de acciones con su atajo. La tabla la arma Rust: aqui no
  * hay una segunda lista de acciones que pudiera quedarse desfasada. La
- * reasignacion de teclas llega en una fase posterior.
+ * reasignacion desde esta pantalla llega en una fase posterior: por ahora se
+ * hace editando config.json desde el menu de la bandeja.
  */
 
 import { invocar } from "./api.js";
 
-/** @typedef {{ clave: string, etiqueta: string, atajo: string }} Fila */
+/** @typedef {{ clave: string, etiqueta: string, atajo: string, reasignado: boolean }} Fila */
+/** @typedef {{ version: string, autoarranque: boolean, ruta_config: string }} Estado */
 
 const contenido = /** @type {HTMLElement} */ (document.getElementById("contenido"));
 
@@ -53,7 +55,12 @@ function pintarTabla(filas) {
   const tbody = document.createElement("tbody");
   for (const fila of filas) {
     const tr = document.createElement("tr");
-    tr.append(crear("td", "", fila.etiqueta), pintarAtajo(fila.atajo));
+    const nombre = crear("td", "", fila.etiqueta);
+    if (fila.reasignado) {
+      // Marca discreta: deja claro cual se ha tocado sin gritar.
+      nombre.append(crear("span", "marca", "reasignado"));
+    }
+    tr.append(nombre, pintarAtajo(fila.atajo));
     tbody.append(tr);
   }
 
@@ -62,20 +69,28 @@ function pintarTabla(filas) {
 }
 
 /**
- * @param {{ version: string }} estado
+ * @param {Estado} estado
  * @param {Fila[]} filas
  */
 function pintar(estado, filas) {
   const nota = crear(
     "p",
     "sutil",
-    "Repetir el atajo de una mitad recorre 1/2, 1/3 y 2/3. Las teclas todavia no se pueden reasignar.",
+    "Repetir el atajo de una mitad recorre 1/2, 1/3 y 2/3. Para cambiar una tecla, usa “Editar atajos” en el menu de la bandeja.",
   );
-  contenido.replaceChildren(
-    nota,
-    pintarTabla(filas),
+
+  const pie = crear("div", "pie");
+  pie.append(
+    crear(
+      "p",
+      "dato",
+      `Arranque con Windows: ${estado.autoarranque ? "activado" : "desactivado"}`,
+    ),
+    crear("p", "dato ruta", estado.ruta_config),
     crear("p", "version", `Version ${estado.version}`),
   );
+
+  contenido.replaceChildren(nota, pintarTabla(filas), pie);
 }
 
 async function iniciar() {

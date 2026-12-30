@@ -11,9 +11,9 @@ usa `Ctrl`+`Alt` como modificador, así que las dos cosas conviven.
 Vive en la bandeja del sistema, arranca con Windows, funciona **sin red** y se
 instala sin permisos de administrador.
 
-> **Estado:** en desarrollo. **Las 20 acciones de la tabla funcionan**, en ambos
-> monitores. Falta el icono de bandeja, el arranque con Windows y poder
-> reasignar las teclas desde la ventana de ajustes.
+> **Estado:** usable. Las 20 acciones funcionan en ambos monitores, la
+> aplicación vive en la bandeja y arranca con Windows. Los atajos se reasignan
+> editando `config.json`; hacerlo desde la ventana de ajustes está pendiente.
 
 ## Qué lo diferencia
 
@@ -45,6 +45,28 @@ instala sin permisos de administrador.
 Al cambiar de pantalla la ventana conserva su posición y tamaño **relativos**:
 una ventana que ocupa la mitad izquierda sigue ocupándola al pasar de una
 pantalla de 1920 a una de 1440.
+
+### Reasignar un atajo
+
+Menú de la bandeja → **Editar atajos (config.json)**. El archivo vive en
+`%APPDATA%\com.pancanal.windowtiler\config.json` y solo necesita las acciones
+que quieras cambiar:
+
+```json
+{
+  "version": 1,
+  "atajos": {
+    "maximizar": "Ctrl+Alt+M",
+    "centrar": "Ctrl+Alt+Numpad5"
+  }
+}
+```
+
+Las claves son las de la columna izquierda de la tabla, en minúsculas y con
+guiones bajos (`mitad_izquierda`, `esquina_superior_derecha`, `tercio_central`…);
+la ventana de ajustes marca como *reasignada* cada acción que tomes del archivo.
+Los cambios se aplican al reiniciar la aplicación. Un atajo mal escrito se
+ignora y se mantiene el de fábrica, con un aviso en el log.
 
 ## Requisitos verificados
 
@@ -94,6 +116,8 @@ src-tauri/src/
   ventanas.rs        ventana activa, filtrado y colocación
   acciones.rs        despacho y memoria del ciclo
   historial.rs       punto de retorno para deshacer
+  bandeja.rs         icono de bandeja, menú y arranque con Windows
+  config.rs          configuración persistente en %APPDATA%
   atajos.rs          registro de los atajos globales
   comandos.rs        superficie IPC
   lib.rs             arranque, plugins, ciclo de vida

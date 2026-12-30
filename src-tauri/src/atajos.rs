@@ -9,15 +9,43 @@
 //! Tambien se evita `Ctrl`+`Win`+flechas, que Windows usa para cambiar de
 //! escritorio virtual.
 
+use std::str::FromStr;
+
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 use crate::acciones::Accion;
+use crate::config::Config;
 
-/// Atajos por defecto, emparejados con su accion.
+/// Atajos en vigor: los de fabrica, con las reasignaciones del usuario encima.
 ///
-/// La reasignacion desde la interfaz llega en una fase posterior; de momento
-/// esta tabla es la unica fuente.
+/// Un atajo del archivo que no se entienda se ignora y se deja el de fabrica.
+/// Es preferible a quedarse sin esa accion: el archivo se edita a mano y una
+/// errata no deberia desactivar nada en silencio.
+pub fn tabla_de(config: &Config) -> Vec<(Accion, Shortcut)> {
+    tabla()
+        .into_iter()
+        .map(|(accion, por_defecto)| {
+            let elegido = config
+                .atajos
+                .get(accion.clave())
+                .and_then(|texto| match Shortcut::from_str(texto) {
+                    Ok(atajo) => Some(atajo),
+                    Err(e) => {
+                        eprintln!(
+                            "El atajo \"{texto}\" de {} no se entiende ({e}); se usa el de fabrica.",
+                            accion.clave()
+                        );
+                        None
+                    }
+                })
+                .unwrap_or(por_defecto);
+            (accion, elegido)
+        })
+        .collect()
+}
+
+/// Atajos de fabrica, emparejados con su accion.
 pub fn tabla() -> Vec<(Accion, Shortcut)> {
     let ctrl_alt = Modifiers::CONTROL | Modifiers::ALT;
     let ctrl_alt_shift = Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT;
@@ -109,8 +137,8 @@ fn nombre_de_tecla(code: Code) -> String {
 /// Un atajo que Windows ya tiene tomado falla al registrarse. No se aborta el
 /// arranque por eso: se deja constancia y los demas siguen funcionando, que es
 /// preferible a una aplicacion que no arranca por un conflicto de teclas.
-pub fn registrar<R: Runtime>(app: &AppHandle<R>) {
-    for (accion, atajo) in tabla() {
+pub fn registrar<R: Runtime>(app: &AppHandle<R>, config: &Config) {
+    for (accion, atajo) in tabla_de(config) {
         let resultado = app
             .global_shortcut()
             .on_shortcut(atajo, move |_app, _, evento| {
@@ -136,8 +164,8 @@ pub fn registrar<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Conveniencia para el arranque: registra desde el `setup` de Tauri.
-pub fn registrar_en_arranque<R: Runtime>(app: &tauri::App<R>) {
-    registrar(app.app_handle());
+pub fn registrar_en_arranque<R: Runtime>(app: &tauri::App<R>, config: &Config) {
+    registrar(app.app_handle(), config);
 }
 
 #[cfg(test)]

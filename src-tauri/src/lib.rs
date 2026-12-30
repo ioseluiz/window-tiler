@@ -8,14 +8,16 @@
 
 mod acciones;
 mod atajos;
+mod bandeja;
 mod comandos;
+mod config;
 mod geometria;
 mod historial;
 mod marco;
 mod monitores;
 mod ventanas;
 
-use tauri::{Manager, WindowEvent};
+use tauri::WindowEvent;
 
 /// Punto de entrada de la aplicacion.
 pub fn run() {
@@ -29,7 +31,7 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         app = app.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            mostrar_ajustes(app);
+            bandeja::mostrar_ajustes(app);
         }));
     }
 
@@ -44,7 +46,9 @@ pub fn run() {
             comandos::catalogo
         ])
         .setup(|app| {
-            atajos::registrar_en_arranque(app);
+            let ajustes = config::cargar(app.handle());
+            atajos::registrar_en_arranque(app, &ajustes);
+            bandeja::crear(app.handle())?;
             Ok(())
         })
         .on_window_event(|ventana, evento| {
@@ -57,14 +61,6 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error al arrancar WindowTiler");
-}
-
-/// Muestra la ventana de ajustes y le da el foco.
-fn mostrar_ajustes<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
-    if let Some(ventana) = app.get_webview_window("main") {
-        let _ = ventana.show();
-        let _ = ventana.set_focus();
-    }
 }
 
 /// Declara el proceso como Per-Monitor-Aware v2 antes de crear ninguna ventana.
