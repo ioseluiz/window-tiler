@@ -11,7 +11,9 @@ usa `Ctrl`+`Alt` como modificador, así que las dos cosas conviven.
 Vive en la bandeja del sistema, arranca con Windows, funciona **sin red** y se
 instala sin permisos de administrador.
 
-> **Estado:** en desarrollo. Fase 0 (esqueleto y CI) completada.
+> **Estado:** en desarrollo. Funcionan las cuatro mitades (`Ctrl`+`Alt`+flecha)
+> con su ciclo ½ → ⅓ → ⅔, en ambos monitores. Faltan esquinas, tercios,
+> maximizar, centrar, deshacer, mover entre monitores, bandeja y ajustes.
 
 ## Qué lo diferencia
 
@@ -85,6 +87,11 @@ src/                 frontend: módulos ES, sin bundler
   api.js             único punto de contacto con Tauri
 src-tauri/src/
   geometria.rs       cálculo PURO de rectángulos (sin Win32)
+  monitores.rs       área útil de cada pantalla (rcWork)
+  marco.rs           compensación de los bordes invisibles de DWM
+  ventanas.rs        ventana activa, filtrado y colocación
+  acciones.rs        despacho y memoria del ciclo
+  atajos.rs          registro de los atajos globales
   comandos.rs        superficie IPC
   lib.rs             arranque, plugins, ciclo de vida
 ```
