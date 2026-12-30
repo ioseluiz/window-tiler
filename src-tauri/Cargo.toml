@@ -1,0 +1,59 @@
+[package]
+name = "window_tiler"
+version = "0.1.0"
+description = "Gestor de ventanas por atajos de teclado para Windows"
+authors = ["ioseluiz"]
+edition = "2024"
+rust-version = "1.85"
+
+[lib]
+name = "window_tiler"
+path = "src/lib.rs"
+
+[[bin]]
+name = "window_tiler"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
+tauri-plugin-single-instance = "2"
+
+# Se fija la misma version del crate `windows` que usa MiDeck (31_windows_widget)
+# para no mantener dos dialectos distintos de la misma API en proyectos hermanos.
+# Solo se declaran las features que se usan: cada una anade tiempo de compilacion.
+[target."cfg(windows)".dependencies.windows]
+version = "0.58"
+features = [
+  "Win32_Foundation",
+  # SetWindowPos, GetWindowRect, GetWindowPlacement, ShowWindow, EnumWindows,
+  # GetForegroundWindow y los estilos WS_*.
+  "Win32_UI_WindowsAndMessaging",
+  # SetProcessDpiAwarenessContext y GetDpiForWindow: sin Per-Monitor-Aware v2 el
+  # sistema miente sobre las coordenadas en pantallas con escalado distinto.
+  "Win32_UI_HiDpi",
+  # MonitorFromWindow, GetMonitorInfoW, EnumDisplayMonitors.
+  "Win32_Graphics_Gdi",
+  # DWMWA_EXTENDED_FRAME_BOUNDS (bordes invisibles) y DWMWA_CLOAKED (ventanas
+  # ocultas de UWP o de otro escritorio virtual).
+  "Win32_Graphics_Dwm",
+  # OpenProcess + token, para distinguir una ventana elevada de un fallo real.
+  "Win32_System_Threading",
+  "Win32_Security",
+]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

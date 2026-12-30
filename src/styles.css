@@ -1,0 +1,75 @@
+/* Paleta sobria, y pensada para los dos temas de Windows. Los colores se
+   declaran como variables para que el modo oscuro solo tenga que redefinirlas. */
+:root {
+  --fondo: #f6f7f9;
+  --superficie: #ffffff;
+  --texto: #1b202b;
+  --texto-sutil: #5a6373;
+  --borde: #d8dde5;
+  --acento: #2f6fd0;
+  --error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #1b202b;
+    --superficie: #242b38;
+    --texto: #ecf0f7;
+    --texto-sutil: #9aa5b6;
+    --borde: #353e4e;
+    --acento: #5aa2f0;
+    --error: #f2b8b5;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 28px;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  /* La ventana de ajustes no se arrastra por el fondo: es una ventana normal
+     con su barra de titulo. */
+  user-select: none;
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.sutil {
+  margin: 4px 0 0;
+  color: var(--texto-sutil);
+}
+
+.contenido {
+  margin-top: 24px;
+  padding: 20px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.cargando {
+  margin: 0;
+  color: var(--texto-sutil);
+}
+
+.version {
+  margin: 16px 0 0;
+  color: var(--texto-sutil);
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+}

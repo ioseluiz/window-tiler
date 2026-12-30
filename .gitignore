@@ -1,0 +1,16 @@
+# Compilacion. target vive fuera de OneDrive (ver .cargo/config.example.toml),
+# pero se ignora igualmente por si alguien clona sin esa configuracion.
+target/
+src-tauri/target/
+src-tauri/gen/
+
+# Configuracion local de cargo: la ruta de target-dir depende de cada maquina.
+/.cargo/config.toml
+
+# Generados
+*.bak
+
+# Entorno local
+.env
+.vscode/
+.idea/

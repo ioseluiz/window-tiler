@@ -1,0 +1,112 @@
+# WindowTiler
+
+Gestor de ventanas por atajos de teclado para Windows, al estilo de
+[Rectangle](https://rectangleapp.com) en macOS.
+
+Windows trae Snap (`Win`+flechas), pero es rígido: no tiene tercios, no cicla
+tamaños al repetir el atajo, no centra, no deshace, y mover una ventana entre
+monitores obliga a arrastrarla. WindowTiler cubre ese hueco sin reemplazar Snap:
+usa `Ctrl`+`Alt` como modificador, así que las dos cosas conviven.
+
+Vive en la bandeja del sistema, arranca con Windows, funciona **sin red** y se
+instala sin permisos de administrador.
+
+> **Estado:** en desarrollo. Fase 0 (esqueleto y CI) completada.
+
+## Qué lo diferencia
+
+- **Consciente de la orientación.** En un monitor vertical los tercios se
+  reparten como filas, no como columnas de 480 px.
+- **Ciclado al repetir.** Pulsar `Ctrl`+`Alt`+`←` tres veces recorre ½ → ⅓ → ⅔.
+- **Sin huecos.** Compensa los bordes invisibles que Windows añade desde Vista,
+  que son la causa de que muchos gestores dejen 7 px de margen alrededor de cada
+  ventana.
+- **Coordenadas negativas.** Un monitor colocado a la izquierda del primario se
+  maneja igual que cualquier otro.
+
+## Atajos previstos
+
+| Acción | Atajo | Ciclo al repetir |
+|---|---|---|
+| Mitad izquierda / derecha | `Ctrl+Alt+←` / `→` | ½ → ⅓ → ⅔ |
+| Mitad superior / inferior | `Ctrl+Alt+↑` / `↓` | ½ → ⅓ → ⅔ |
+| Esquinas | `Ctrl+Alt+U` / `I` / `J` / `K` | — |
+| Maximizar | `Ctrl+Alt+Enter` | — |
+| Casi maximizar | `Ctrl+Alt+Shift+Enter` | — |
+| Maximizar altura | `Ctrl+Alt+Shift+↑` | — |
+| Centrar | `Ctrl+Alt+C` | — |
+| Restaurar (deshacer) | `Ctrl+Alt+Backspace` | — |
+| Tercio primero / central / último | `Ctrl+Alt+D` / `F` / `G` | — |
+| Dos tercios primeros / últimos | `Ctrl+Alt+E` / `T` | — |
+| Monitor siguiente / anterior | `Ctrl+Alt+Shift+→` / `←` | — |
+
+Todos reasignables desde la ventana de ajustes.
+
+## Requisitos verificados
+
+| Herramienta | Versión probada |
+|---|---|
+| Rust | 1.98.1 (`x86_64-pc-windows-msvc`) |
+| tauri-cli | 2.12.1 |
+| WebView2 Runtime | 159.0.4402.78 |
+| Windows | 11 Enterprise 26200 |
+
+No hace falta Node: el frontend son módulos ES servidos tal cual desde `src/`.
+
+## Puesta en marcha
+
+```sh
+cargo install tauri-cli --locked      # solo la primera vez
+cp .cargo/config.example.toml .cargo/config.toml
+# edita target-dir con tu usuario si el repositorio vive en OneDrive
+cargo tauri dev
+```
+
+El `target-dir` fuera de la carpeta sincronizada no es un capricho: son miles de
+archivos pequeños que suman varios GB y saturan al cliente de OneDrive.
+
+## Comprobaciones
+
+```sh
+cd src-tauri
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+`cargo test` cubre `geometria.rs`, que calcula los rectángulos sin tocar Win32 y
+usa como casos de prueba la geometría real de un escritorio de dos monitores con
+orientaciones distintas.
+
+## Arquitectura
+
+```
+src/                 frontend: módulos ES, sin bundler
+  api.js             único punto de contacto con Tauri
+src-tauri/src/
+  geometria.rs       cálculo PURO de rectángulos (sin Win32)
+  comandos.rs        superficie IPC
+  lib.rs             arranque, plugins, ciclo de vida
+```
+
+**Invariante:** `geometria.rs` no conoce Windows. Recibe un área de trabajo y una
+acción, y devuelve un rectángulo. Todo lo demás solo traduce entre esa función
+pura y las llamadas al sistema. Es lo que hace que la aritmética de reparto sea
+comprobable sin abrir una ventana.
+
+## Publicar una versión
+
+Sube `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` a la misma versión,
+actualiza `.github/notas-de-release.md`, y después:
+
+```sh
+git tag v0.1.0
+git push origin main --follow-tags
+```
+
+El workflow `release.yml` compila, empaqueta el instalador NSIS y lo adjunta a la
+release de GitHub.
+
+## Licencia
+
+Pendiente de decidir.

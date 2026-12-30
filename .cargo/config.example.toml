@@ -1,0 +1,9 @@
+# Copia este archivo a `.cargo/config.toml` (esta gitignorado) porque el
+# repositorio vive dentro de OneDrive. `target/` son miles de archivos pequenos
+# que suman varios GB: dejar que el cliente de OneDrive los sincronice degrada
+# la compilacion y satura la subida.
+#
+# El CI no usa este archivo: lo anula con la variable CARGO_TARGET_DIR, que
+# tiene precedencia sobre la configuracion.
+[build]
+target-dir = "C:/Users/<usuario>/.cargo-target/36_window_tiler"

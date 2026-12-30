@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "WindowTiler",
+  "version": "0.1.0",
+  "identifier": "com.pancanal.windowtiler",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "WindowTiler - Ajustes",
+        "width": 760,
+        "height": 640,
+        "minWidth": 560,
+        "minHeight": 420,
+        "resizable": true,
+        "center": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "publisher": "ioseluiz",
+    "copyright": "Copyright (c) 2026 ioseluiz",
+    "category": "Utility",
+    "homepage": "https://github.com/ioseluiz/window-tiler",
+    "shortDescription": "Gestor de ventanas por atajos de teclado",
+    "longDescription": "Coloca la ventana activa en mitades, tercios, cuartos o pantalla completa con atajos de teclado globales, al estilo de Rectangle en macOS. Consciente de la orientacion de cada monitor. Funciona en local, sin red.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Spanish",
+          "English"
+        ],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

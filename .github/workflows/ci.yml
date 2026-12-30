@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# .cargo/config.toml apunta el directorio de compilacion a una ruta local, fuera
+# de OneDrive. Esa ruta no existe en el runner, asi que se sobrescribe aqui: la
+# variable de entorno tiene precedencia sobre el archivo de configuracion.
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verificar:
+    name: Formato, clippy y pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # La cache del registro y de target ahorra varios minutos por ejecucion.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Formato
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Pruebas
+        working-directory: src-tauri
+        run: cargo test
+
+  instalador:
+    name: Instalador Windows
+    needs: verificar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # El frontend no necesita compilarse (son modulos ES servidos tal cual
+      # desde src/), asi que basta con invocar al empaquetador.
+      - uses: tauri-apps/tauri-action@v0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windowtiler-windows
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

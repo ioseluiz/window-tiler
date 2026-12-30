@@ -1,0 +1,12 @@
+# El repositorio guarda LF; Git convierte a CRLF al sacar los archivos en
+# Windows. Sin esto, core.autocrlf de cada maquina decide por su cuenta y los
+# diff se llenan de cambios de fin de linea.
+* text=auto eol=lf
+
+# Los scripts de Windows tienen que llegar con CRLF para que cmd.exe no se
+# atragante con ellos.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.ico binary

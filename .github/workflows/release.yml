@@ -1,0 +1,83 @@
+name: Release
+
+# Publica el instalador al empujar una etiqueta de version.
+#
+#   git tag v0.1.0 && git push origin main --follow-tags
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  # Util para comprobar que el workflow funciona sin tener que etiquetar.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Ver la nota del mismo bloque en ci.yml.
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verificar:
+    name: Formato, clippy y pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Formato
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Pruebas
+        working-directory: src-tauri
+        run: cargo test
+
+  publicar:
+    name: Publicar release
+    needs: verificar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Las notas viven versionadas en el repositorio para que la release se
+      # pueda reconstruir sin depender de lo que se escribio en la web.
+      - name: Leer las notas de la release
+        id: notas
+        shell: bash
+        run: |
+          {
+            echo 'cuerpo<<FIN_DE_LAS_NOTAS'
+            cat .github/notas-de-release.md
+            echo 'FIN_DE_LAS_NOTAS'
+          } >> "$GITHUB_OUTPUT"
+
+      # tauri-action compila, empaqueta el NSIS y crea la release con el
+      # instalador adjunto.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "WindowTiler ${{ github.ref_name }}"
+          releaseBody: ${{ steps.notas.outputs.cuerpo }}
+          releaseDraft: false
+          prerelease: false
