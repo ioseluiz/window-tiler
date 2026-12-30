@@ -79,6 +79,34 @@ solo lleva lo que hayas tocado. También se puede editar a mano —el menú de l
 bandeja lo abre—, pero en ese caso hay que reiniciar la aplicación. Un atajo mal
 escrito se ignora y se mantiene el de fábrica.
 
+## Con un panel de botones (MiDeck)
+
+Las acciones se pueden disparar desde un panel de teclas en vez de con el
+teclado. Para [MiDeck](https://github.com/ioseluiz/mi_deck) hay un script que
+deja un sub-deck montado:
+
+```sh
+python scripts/anadir_a_mideck.py            # simulación, no escribe nada
+python scripts/anadir_a_mideck.py --aplicar  # hace copia de seguridad y escribe
+```
+
+Crea una tecla **Ventanas** en la raíz que abre esta superficie, donde las nueve
+celdas centrales reproducen la pantalla —pulsas donde quieres la ventana— más
+maximizar, deshacer, los dos monitores y una carpeta de tercios.
+
+Funciona sin modificar ninguna de las dos aplicaciones: MiDeck inyecta la
+combinación con `SendInput`, y una pulsación sintetizada dispara igual un atajo
+registrado con `RegisterHotKey`.
+
+El detalle que no es evidente: al pulsar una tecla, el panel se lleva el primer
+plano. WindowTiler lo descarta —no es colocable— y actúa sobre la última ventana
+colocable que vio, que es justo la que tenías delante. Es lo que hace `vigia.rs`;
+sin esa parte, las teclas no harían nada.
+
+> Los perfiles de MiDeck sustituyen al deck raíz, así que mientras esté activo un
+> perfil (VS Code, Herdr…) la tecla **Ventanas** no se ve. Para tenerla ahí hay
+> que añadirla también a esos perfiles.
+
 ## Requisitos verificados
 
 | Herramienta | Versión probada |
