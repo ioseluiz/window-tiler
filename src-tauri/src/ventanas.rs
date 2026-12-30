@@ -5,11 +5,13 @@ use std::fmt;
 
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, HWND};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowPlacement, IsWindow,
-    IsWindowVisible, IsZoomed, SET_WINDOW_POS_FLAGS, SW_MAXIMIZE, SW_RESTORE, SW_SHOWMAXIMIZED,
-    SW_SHOWMINIMIZED, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow,
-    WINDOWPLACEMENT, WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowPlacement,
+    GetWindowThreadProcessId, IsWindow, IsWindowVisible, IsZoomed, SET_WINDOW_POS_FLAGS,
+    SW_MAXIMIZE, SW_RESTORE, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SWP_ASYNCWINDOWPOS,
+    SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, WINDOWPLACEMENT, WS_CAPTION,
+    WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 
 use crate::geometria::Rect;
@@ -91,18 +93,26 @@ pub fn maximizar_nativo(hwnd: HWND) {
     let _ = unsafe { ShowWindow(hwnd, SW_MAXIMIZE) };
 }
 
-/// Ventana en primer plano, si es una de las que tiene sentido colocar.
+/// Ventana sobre la que debe actuar el siguiente atajo.
+///
+/// Normalmente es la del primer plano. Cuando esa no sirve —el panel de un
+/// lanzador que acaba de robar el foco, una paleta flotante, el escritorio— se
+/// recurre a la ultima colocable que vio el vigia. Sin ese respaldo, pulsar
+/// una tecla desde cualquier panel de botones no haria nada.
 pub fn activa() -> Result<HWND, Error> {
     // SAFETY: no recibe punteros; devuelve un handle que se valida a renglon
     // seguido.
     let hwnd = unsafe { GetForegroundWindow() };
-    if hwnd.is_invalid() {
-        return Err(Error::SinVentanaActiva);
+
+    if !hwnd.is_invalid() && es_manejable(hwnd) {
+        return Ok(hwnd);
     }
-    if !es_manejable(hwnd) {
-        return Err(Error::NoManejable);
-    }
-    Ok(hwnd)
+
+    crate::vigia::ultima_manejable().ok_or(if hwnd.is_invalid() {
+        Error::SinVentanaActiva
+    } else {
+        Error::NoManejable
+    })
 }
 
 /// Decide si una ventana es candidata a colocarse.
@@ -130,7 +140,24 @@ pub fn es_manejable(hwnd: HWND) -> bool {
         }
     }
 
+    if es_nuestra(hwnd) {
+        return false;
+    }
+
     !esta_oculta_por_dwm(hwnd)
+}
+
+/// Si la ventana pertenece al propio WindowTiler.
+///
+/// La ventana de ajustes tiene marco y es redimensionable, asi que pasaria
+/// todos los filtros anteriores: sin esta comprobacion, un atajo pulsado con
+/// los ajustes delante colocaria los ajustes.
+fn es_nuestra(hwnd: HWND) -> bool {
+    let mut pid = 0u32;
+    // SAFETY: `pid` es una pila propia del tamano que la API espera.
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&raw mut pid)) };
+    // SAFETY: no recibe punteros.
+    pid == unsafe { GetCurrentProcessId() }
 }
 
 fn esta_oculta_por_dwm(hwnd: HWND) -> bool {

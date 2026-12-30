@@ -47,8 +47,12 @@ features = [
   # DWMWA_EXTENDED_FRAME_BOUNDS (bordes invisibles) y DWMWA_CLOAKED (ventanas
   # ocultas de UWP o de otro escritorio virtual).
   "Win32_Graphics_Dwm",
-  # OpenProcess + token, para distinguir una ventana elevada de un fallo real.
+  # OpenProcess + token, para distinguir una ventana elevada de un fallo real,
+  # y GetCurrentProcessId para no colocarse a si mismo.
   "Win32_System_Threading",
+  # SetWinEventHook: seguir que ventana estuvo en primer plano, para que un
+  # atajo lanzado desde un panel que roba el foco siga teniendo efecto.
+  "Win32_UI_Accessibility",
   "Win32_Security",
 ]
 

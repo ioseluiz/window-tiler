@@ -16,6 +16,7 @@ mod historial;
 mod marco;
 mod monitores;
 mod ventanas;
+mod vigia;
 
 use tauri::WindowEvent;
 
@@ -49,6 +50,7 @@ pub fn run() {
             comandos::restablecer_todo
         ])
         .setup(|app| {
+            vigia::iniciar();
             let ajustes = config::cargar(app.handle());
             atajos::registrar_en_arranque(app, &ajustes);
             bandeja::crear(app.handle())?;
