@@ -128,17 +128,6 @@ kbd {
   color: var(--texto-sutil);
 }
 
-.marca {
-  margin-left: 8px;
-  padding: 1px 6px;
-  background: var(--acento);
-  border-radius: 999px;
-  color: #fff;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .pie {
   margin-top: 18px;
   padding-top: 14px;
@@ -160,4 +149,82 @@ kbd {
 
 .version {
   margin: 8px 0 0;
+}
+
+/* --- Reasignacion de atajos --- */
+
+.boton-atajo {
+  padding: 2px 4px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.boton-atajo:hover,
+.boton-atajo:focus-visible {
+  border-color: var(--borde);
+}
+
+/* Mientras captura, el boton es lo unico que importa en la pantalla. */
+.boton-atajo.capturando {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 25%, transparent);
+}
+
+.pista {
+  display: inline-block;
+  padding: 2px 8px;
+  color: var(--acento);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.boton-volver {
+  margin-left: 6px;
+  padding: 1px 6px;
+  background: none;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  color: var(--texto-sutil);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.2;
+}
+
+.boton-volver:hover {
+  color: var(--texto);
+  border-color: var(--acento);
+}
+
+/* Barra lateral discreta: se ve de un vistazo que filas estan tocadas. */
+.fila-reasignada td:first-child {
+  box-shadow: inset 3px 0 0 var(--acento);
+  padding-left: 10px;
+}
+
+.aviso {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  border-left: 3px solid var(--error);
+  border-radius: 6px;
+  color: var(--texto);
+}
+
+.boton-restablecer {
+  margin-bottom: 14px;
+  padding: 6px 12px;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  color: var(--texto);
+  cursor: pointer;
+  font: inherit;
+}
+
+.boton-restablecer:hover {
+  border-color: var(--acento);
 }

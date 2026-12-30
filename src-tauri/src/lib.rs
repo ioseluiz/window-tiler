@@ -43,7 +43,10 @@ pub fn run() {
         ))
         .invoke_handler(tauri::generate_handler![
             comandos::estado,
-            comandos::catalogo
+            comandos::catalogo,
+            comandos::asignar_atajo,
+            comandos::restablecer_atajo,
+            comandos::restablecer_todo
         ])
         .setup(|app| {
             let ajustes = config::cargar(app.handle());

@@ -87,6 +87,11 @@ impl Accion {
         }
     }
 
+    /// Accion a partir de su clave estable. Es la inversa de `clave`.
+    pub fn desde_clave(clave: &str) -> Option<Accion> {
+        TODAS.iter().copied().find(|a| a.clave() == clave)
+    }
+
     /// Nombre para la interfaz de ajustes.
     pub fn etiqueta(self) -> &'static str {
         match self {

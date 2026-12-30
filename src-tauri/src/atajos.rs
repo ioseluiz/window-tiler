@@ -168,10 +168,121 @@ pub fn registrar_en_arranque<R: Runtime>(app: &tauri::App<R>, config: &Config) {
     registrar(app.app_handle(), config);
 }
 
+/// Vuelve a registrar todos los atajos con la configuracion dada.
+///
+/// Se desregistra todo antes en lugar de ir quitando uno a uno: la tabla es
+/// corta y asi no hay forma de dejar colgado el atajo viejo de una accion que
+/// se acaba de reasignar.
+pub fn reaplicar<R: Runtime>(app: &AppHandle<R>, config: &Config) -> Result<(), String> {
+    app.global_shortcut()
+        .unregister_all()
+        .map_err(|e| format!("no se pudieron liberar los atajos anteriores: {e}"))?;
+    registrar(app, config);
+    Ok(())
+}
+
+/// Comprueba que una combinacion sirve como atajo global y la normaliza.
+///
+/// Se exige al menos un modificador. Una tecla suelta como atajo global se
+/// tragaria esa tecla en **todas** las aplicaciones del sistema, y el usuario
+/// se quedaria sin poder escribirla ni forma evidente de entender por que.
+pub fn validar(texto: &str) -> Result<Shortcut, String> {
+    let atajo = Shortcut::from_str(texto)
+        .map_err(|_| format!("\"{texto}\" no es una combinacion valida"))?;
+
+    if atajo.mods.is_empty() {
+        return Err("El atajo necesita al menos Ctrl, Alt o Mayus.".to_string());
+    }
+
+    Ok(atajo)
+}
+
+/// Busca que otra accion tiene ya asignada esta combinacion.
+pub fn colision(config: &Config, atajo: &Shortcut, excepto: Accion) -> Option<Accion> {
+    tabla_de(config)
+        .into_iter()
+        .find(|(accion, existente)| *accion != excepto && existente == atajo)
+        .map(|(accion, _)| accion)
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
     use crate::acciones::TODAS;
+
+    #[test]
+    fn validar_acepta_lo_que_manda_la_interfaz() {
+        // El frontend envia el `code` del evento tal cual.
+        for texto in ["Ctrl+Alt+KeyM", "Ctrl+Alt+Shift+ArrowLeft", "Alt+Enter"] {
+            assert!(validar(texto).is_ok(), "deberia aceptar {texto}");
+        }
+    }
+
+    #[test]
+    fn validar_rechaza_una_tecla_sin_modificador() {
+        // Un atajo global de una tecla suelta se la tragaria en todo el
+        // sistema, y el usuario no podria ni escribirla.
+        let e = validar("KeyM").expect_err("una tecla suelta no vale");
+        assert!(e.contains("Ctrl"), "el mensaje debe decir que falta: {e}");
+    }
+
+    #[test]
+    fn validar_rechaza_lo_que_no_se_entiende() {
+        assert!(validar("Ctrl+Alt+Patata").is_err());
+        assert!(validar("").is_err());
+    }
+
+    #[test]
+    fn colision_encuentra_la_accion_que_ya_usa_la_combinacion() {
+        let config = Config::default();
+        let maximizar = validar("Ctrl+Alt+Enter").expect("valido");
+
+        // Asignarle a Centrar el atajo de Maximizar tiene que delatarse.
+        assert_eq!(
+            colision(&config, &maximizar, Accion::Centrar),
+            Some(Accion::Maximizar)
+        );
+        // Pero reasignarse a si misma la combinacion que ya tiene, no.
+        assert_eq!(colision(&config, &maximizar, Accion::Maximizar), None);
+    }
+
+    #[test]
+    fn una_combinacion_libre_no_colisiona() {
+        let libre = validar("Ctrl+Alt+Shift+KeyZ").expect("valido");
+        assert_eq!(colision(&Config::default(), &libre, Accion::Centrar), None);
+    }
+
+    #[test]
+    fn la_reasignacion_del_archivo_gana_al_valor_de_fabrica() {
+        let mut config = Config::default();
+        config
+            .atajos
+            .insert("maximizar".into(), "Ctrl+Alt+KeyM".into());
+
+        let tabla = tabla_de(&config);
+        let (_, atajo) = tabla
+            .iter()
+            .find(|(a, _)| *a == Accion::Maximizar)
+            .expect("maximizar esta en la tabla");
+
+        assert_eq!(describir(atajo), "Ctrl+Alt+M");
+    }
+
+    #[test]
+    fn una_errata_en_el_archivo_deja_el_atajo_de_fabrica() {
+        let mut config = Config::default();
+        config
+            .atajos
+            .insert("maximizar".into(), "Ctrl+Alt+Patata".into());
+
+        let tabla = tabla_de(&config);
+        let (_, atajo) = tabla
+            .iter()
+            .find(|(a, _)| *a == Accion::Maximizar)
+            .expect("maximizar sigue en la tabla");
+
+        assert_eq!(describir(atajo), "Ctrl+Alt+Entrar");
+    }
 
     #[test]
     fn toda_accion_tiene_atajo_y_ninguno_se_repite() {

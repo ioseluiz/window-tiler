@@ -7,7 +7,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_autostart::ManagerExt;
 
-use crate::acciones::TODAS;
+use crate::acciones::{Accion, TODAS};
 use crate::{atajos, config};
 
 /// Lo que la pantalla de ajustes necesita saber al abrirse.
@@ -49,8 +49,12 @@ pub struct Fila {
 /// acciones que mantener en paralelo: el dia que se anada una, aparece sola.
 #[tauri::command]
 pub fn catalogo<R: Runtime>(app: AppHandle<R>) -> Vec<Fila> {
-    let ajustes = config::cargar(&app);
-    let vigentes = atajos::tabla_de(&ajustes);
+    catalogo_de(&config::cargar(&app))
+}
+
+/// Construye el catalogo a partir de una configuracion ya cargada.
+fn catalogo_de(ajustes: &config::Config) -> Vec<Fila> {
+    let vigentes = atajos::tabla_de(ajustes);
 
     TODAS
         .iter()
@@ -65,4 +69,60 @@ pub fn catalogo<R: Runtime>(app: AppHandle<R>) -> Vec<Fila> {
             reasignado: ajustes.atajos.contains_key(accion.clave()),
         })
         .collect()
+}
+
+/// Asigna una combinacion nueva a una accion.
+///
+/// Devuelve el catalogo ya actualizado para que la interfaz se repinte de una
+/// sola vez, sin tener que volver a preguntar.
+#[tauri::command]
+pub fn asignar_atajo<R: Runtime>(
+    app: AppHandle<R>,
+    clave: String,
+    atajo: String,
+) -> Result<Vec<Fila>, String> {
+    let accion =
+        Accion::desde_clave(&clave).ok_or_else(|| format!("accion desconocida: {clave}"))?;
+    let combinacion = atajos::validar(&atajo)?;
+
+    let mut ajustes = config::cargar(&app);
+    if let Some(otra) = atajos::colision(&ajustes, &combinacion, accion) {
+        return Err(format!(
+            "Esa combinacion ya la usa \"{}\".",
+            otra.etiqueta()
+        ));
+    }
+
+    ajustes.atajos.insert(clave, atajo);
+    aplicar(&app, ajustes)
+}
+
+/// Devuelve una accion a su atajo de fabrica.
+#[tauri::command]
+pub fn restablecer_atajo<R: Runtime>(
+    app: AppHandle<R>,
+    clave: String,
+) -> Result<Vec<Fila>, String> {
+    let mut ajustes = config::cargar(&app);
+    ajustes.atajos.remove(&clave);
+    aplicar(&app, ajustes)
+}
+
+/// Devuelve todas las acciones a sus atajos de fabrica.
+#[tauri::command]
+pub fn restablecer_todo<R: Runtime>(app: AppHandle<R>) -> Result<Vec<Fila>, String> {
+    let mut ajustes = config::cargar(&app);
+    ajustes.atajos.clear();
+    aplicar(&app, ajustes)
+}
+
+/// Guarda, vuelve a registrar los atajos y devuelve el catalogo resultante.
+///
+/// El orden importa: primero se registran y solo despues se escribe el
+/// archivo. Si el registro falla, el disco no se queda con una configuracion
+/// que la aplicacion no esta usando.
+fn aplicar<R: Runtime>(app: &AppHandle<R>, ajustes: config::Config) -> Result<Vec<Fila>, String> {
+    atajos::reaplicar(app, &ajustes)?;
+    config::guardar(app, &ajustes)?;
+    Ok(catalogo_de(&ajustes))
 }

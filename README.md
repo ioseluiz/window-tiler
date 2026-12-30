@@ -11,9 +11,9 @@ usa `Ctrl`+`Alt` como modificador, así que las dos cosas conviven.
 Vive en la bandeja del sistema, arranca con Windows, funciona **sin red** y se
 instala sin permisos de administrador.
 
-> **Estado:** usable. Las 20 acciones funcionan en ambos monitores, la
-> aplicación vive en la bandeja y arranca con Windows. Los atajos se reasignan
-> editando `config.json`; hacerlo desde la ventana de ajustes está pendiente.
+> **Estado:** funcionalmente completo para la v0.1. Las 20 acciones funcionan en
+> ambos monitores, la aplicación vive en la bandeja, arranca con Windows y los
+> atajos se reasignan desde la ventana de ajustes.
 
 ## Qué lo diferencia
 
@@ -48,25 +48,21 @@ pantalla de 1920 a una de 1440.
 
 ### Reasignar un atajo
 
-Menú de la bandeja → **Editar atajos (config.json)**. El archivo vive en
-`%APPDATA%\com.pancanal.windowtiler\config.json` y solo necesita las acciones
-que quieras cambiar:
+Abre los ajustes desde la bandeja, **pulsa el atajo que quieras cambiar** y
+teclea la combinación nueva. Se aplica al instante, sin reiniciar: la acción
+responde a la combinación nueva y deja libre la anterior.
 
-```json
-{
-  "version": 1,
-  "atajos": {
-    "maximizar": "Ctrl+Alt+M",
-    "centrar": "Ctrl+Alt+Numpad5"
-  }
-}
-```
+- `Esc` o perder el foco cancela la captura.
+- Una combinación que ya use otra acción se rechaza, diciendo cuál.
+- Hace falta al menos un modificador. Un atajo global de una tecla suelta se la
+  tragaría en todas las aplicaciones del sistema.
+- El botón `↺` devuelve una acción a su atajo de fábrica; abajo hay otro para
+  restablecerlas todas.
 
-Las claves son las de la columna izquierda de la tabla, en minúsculas y con
-guiones bajos (`mitad_izquierda`, `esquina_superior_derecha`, `tercio_central`…);
-la ventana de ajustes marca como *reasignada* cada acción que tomes del archivo.
-Los cambios se aplican al reiniciar la aplicación. Un atajo mal escrito se
-ignora y se mantiene el de fábrica, con un aviso en el log.
+Los cambios se guardan en `%APPDATA%\com.pancanal.windowtiler\config.json`, que
+solo lleva lo que hayas tocado. También se puede editar a mano —el menú de la
+bandeja lo abre—, pero en ese caso hay que reiniciar la aplicación. Un atajo mal
+escrito se ignora y se mantiene el de fábrica.
 
 ## Requisitos verificados
 
