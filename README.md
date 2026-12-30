@@ -100,6 +100,17 @@ cargo test
 usa como casos de prueba la geometría real de un escritorio de dos monitores con
 orientaciones distintas.
 
+Con la aplicación en marcha, esta comprobación recorre las acciones sobre una
+ventana real y mide el resultado al píxel:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptserificar_acciones.ps1
+```
+
+Calcula lo esperado a partir del monitor donde caiga la ventana, así que vale
+igual en la pantalla horizontal que en la vertical. No está en el CI porque
+necesita escritorio interactivo.
+
 ## Arquitectura
 
 ```
