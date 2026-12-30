@@ -6,7 +6,13 @@
 //! hablar con Win32. Asi toda la aritmetica de reparto se puede probar con
 //! `cargo test` sin abrir una sola ventana.
 
+mod acciones;
+mod atajos;
 mod comandos;
+mod geometria;
+mod marco;
+mod monitores;
+mod ventanas;
 
 use tauri::{Manager, WindowEvent};
 
@@ -33,6 +39,10 @@ pub fn run() {
             None,
         ))
         .invoke_handler(tauri::generate_handler![comandos::estado])
+        .setup(|app| {
+            atajos::registrar_en_arranque(app);
+            Ok(())
+        })
         .on_window_event(|ventana, evento| {
             // Cerrar la ventana de ajustes no cierra la aplicacion: los atajos
             // tienen que seguir funcionando. Se sale desde el menu de bandeja.
