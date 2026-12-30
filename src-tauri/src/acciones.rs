@@ -30,11 +30,13 @@ pub enum Accion {
     CasiMaximizar,
     MaximizarAltura,
     Centrar,
+    MonitorSiguiente,
+    MonitorAnterior,
     Restaurar,
 }
 
 /// Todas las acciones, en el orden en que se presentan en los ajustes.
-pub const TODAS: [Accion; 18] = [
+pub const TODAS: [Accion; 20] = [
     Accion::Izquierda,
     Accion::Derecha,
     Accion::Superior,
@@ -52,6 +54,8 @@ pub const TODAS: [Accion; 18] = [
     Accion::CasiMaximizar,
     Accion::MaximizarAltura,
     Accion::Centrar,
+    Accion::MonitorSiguiente,
+    Accion::MonitorAnterior,
     Accion::Restaurar,
 ];
 
@@ -77,6 +81,8 @@ impl Accion {
             Accion::CasiMaximizar => "casi_maximizar",
             Accion::MaximizarAltura => "maximizar_altura",
             Accion::Centrar => "centrar",
+            Accion::MonitorSiguiente => "monitor_siguiente",
+            Accion::MonitorAnterior => "monitor_anterior",
             Accion::Restaurar => "restaurar",
         }
     }
@@ -101,6 +107,8 @@ impl Accion {
             Accion::CasiMaximizar => "Casi maximizar",
             Accion::MaximizarAltura => "Maximizar altura",
             Accion::Centrar => "Centrar",
+            Accion::MonitorSiguiente => "Monitor siguiente",
+            Accion::MonitorAnterior => "Monitor anterior",
             Accion::Restaurar => "Restaurar",
         }
     }
@@ -111,6 +119,17 @@ impl Accion {
         matches!(
             self,
             Accion::Izquierda | Accion::Derecha | Accion::Superior | Accion::Inferior
+        )
+    }
+
+    /// Acciones que no se resuelven con el area del monitor actual.
+    ///
+    /// Deshacer consulta el historial, y mover de monitor necesita la lista
+    /// completa de pantallas. `calcular` no tiene ninguna de las dos cosas.
+    fn es_especial(self) -> bool {
+        matches!(
+            self,
+            Accion::Restaurar | Accion::MonitorSiguiente | Accion::MonitorAnterior
         )
     }
 }
@@ -157,14 +176,58 @@ pub fn ejecutar(accion: Accion) -> Result<(), ventanas::Error> {
 
     let paso = paso_siguiente(previo, accion);
 
-    let destino = calcular(accion, area, actual, paso);
+    let destino = match accion {
+        Accion::MonitorSiguiente => match mover_de_monitor(area, actual, 1) {
+            Some(r) => r,
+            // Con una sola pantalla no hay nada que hacer, y no es un error.
+            None => return Ok(()),
+        },
+        Accion::MonitorAnterior => match mover_de_monitor(area, actual, -1) {
+            Some(r) => r,
+            None => return Ok(()),
+        },
+        _ => calcular(accion, area, actual, paso),
+    };
+
     ventanas::colocar(hwnd, destino)?;
     recordar(ventana, accion, destino, paso);
     Ok(())
 }
 
+/// Rectangulo que ocuparia la ventana en el monitor contiguo.
+///
+/// `direccion` es +1 para el siguiente y -1 para el anterior, sobre la lista
+/// de monitores ordenada de izquierda a derecha. Da la vuelta al llegar al
+/// extremo: con dos pantallas, "siguiente" y "anterior" alternan entre ambas,
+/// que es lo que se espera al pulsar sin mirar.
+fn mover_de_monitor(area: Rect, actual: Rect, direccion: isize) -> Option<Rect> {
+    let areas = monitores::todos();
+    if areas.len() < 2 {
+        return None;
+    }
+
+    let indice = monitores::indice_de(&areas, area)?;
+    let total = areas.len() as isize;
+    // `rem_euclid` y no `%`: con -1 desde el indice 0, el resto de `%` seria
+    // negativo y el indice no existiria.
+    let siguiente = (indice as isize + direccion).rem_euclid(total) as usize;
+
+    Some(geometria::trasladar(actual, area, areas[siguiente]))
+}
+
 /// Traduce una accion a un rectangulo. Es la unica frontera con `geometria`.
+///
+/// Solo entiende acciones que se resuelven dentro de un monitor. Las demas
+/// devolverian el rectangulo actual, que es una respuesta silenciosamente
+/// equivocada; de ahi la comprobacion, que salta en las pruebas si alguien
+/// anade una accion especial y se olvida de desviarla en `ejecutar`.
 fn calcular(accion: Accion, area: Rect, actual: Rect, paso: usize) -> Rect {
+    debug_assert!(
+        !accion.es_especial(),
+        "{} no se resuelve con el area de un solo monitor",
+        accion.clave()
+    );
+
     match accion {
         Accion::Izquierda => geometria::mitad(area, Mitad::Izquierda, paso),
         Accion::Derecha => geometria::mitad(area, Mitad::Derecha, paso),
@@ -183,8 +246,8 @@ fn calcular(accion: Accion, area: Rect, actual: Rect, paso: usize) -> Rect {
         Accion::CasiMaximizar => geometria::casi_maximizar(area),
         Accion::MaximizarAltura => geometria::maximizar_altura(actual, area),
         Accion::Centrar => geometria::centrar(actual, area),
-        // Nunca llega aqui: `ejecutar` la desvia antes de calcular nada.
-        Accion::Restaurar => actual,
+        // Nunca llegan aqui: `ejecutar` las desvia antes de calcular nada.
+        Accion::Restaurar | Accion::MonitorSiguiente | Accion::MonitorAnterior => actual,
     }
 }
 
@@ -370,7 +433,7 @@ mod pruebas {
 
         for area in areas {
             for accion in TODAS {
-                if accion == Accion::Restaurar {
+                if accion.es_especial() {
                     continue;
                 }
                 let r = calcular(accion, area, actual, 0);

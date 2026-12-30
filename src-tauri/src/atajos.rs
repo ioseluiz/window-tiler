@@ -47,6 +47,14 @@ pub fn tabla() -> Vec<(Accion, Shortcut)> {
         (Accion::CasiMaximizar, a(ctrl_alt_shift, Code::Enter)),
         (Accion::MaximizarAltura, a(ctrl_alt_shift, Code::ArrowUp)),
         (Accion::Centrar, a(ctrl_alt, Code::KeyC)),
+        // Mover de pantalla: las mismas flechas que las mitades, con Mayus.
+        // Se descarto Ctrl+Win+flechas, que Windows usa para los escritorios
+        // virtuales, y Ctrl+Alt+Win+flechas, que no hay dedos para eso.
+        (
+            Accion::MonitorSiguiente,
+            a(ctrl_alt_shift, Code::ArrowRight),
+        ),
+        (Accion::MonitorAnterior, a(ctrl_alt_shift, Code::ArrowLeft)),
         (Accion::Restaurar, a(ctrl_alt, Code::Backspace)),
     ]
 }

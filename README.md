@@ -11,9 +11,9 @@ usa `Ctrl`+`Alt` como modificador, así que las dos cosas conviven.
 Vive en la bandeja del sistema, arranca con Windows, funciona **sin red** y se
 instala sin permisos de administrador.
 
-> **Estado:** en desarrollo. Funcionan las cuatro mitades (`Ctrl`+`Alt`+flecha)
-> con su ciclo ½ → ⅓ → ⅔, en ambos monitores. Faltan esquinas, tercios,
-> maximizar, centrar, deshacer, mover entre monitores, bandeja y ajustes.
+> **Estado:** en desarrollo. **Las 20 acciones de la tabla funcionan**, en ambos
+> monitores. Falta el icono de bandeja, el arranque con Windows y poder
+> reasignar las teclas desde la ventana de ajustes.
 
 ## Qué lo diferencia
 
@@ -42,7 +42,9 @@ instala sin permisos de administrador.
 | Dos tercios primeros / últimos | `Ctrl+Alt+E` / `T` | — |
 | Monitor siguiente / anterior | `Ctrl+Alt+Shift+→` / `←` | — |
 
-Todos reasignables desde la ventana de ajustes.
+Al cambiar de pantalla la ventana conserva su posición y tamaño **relativos**:
+una ventana que ocupa la mitad izquierda sigue ocupándola al pasar de una
+pantalla de 1920 a una de 1440.
 
 ## Requisitos verificados
 
@@ -91,6 +93,7 @@ src-tauri/src/
   marco.rs           compensación de los bordes invisibles de DWM
   ventanas.rs        ventana activa, filtrado y colocación
   acciones.rs        despacho y memoria del ciclo
+  historial.rs       punto de retorno para deshacer
   atajos.rs          registro de los atajos globales
   comandos.rs        superficie IPC
   lib.rs             arranque, plugins, ciclo de vida

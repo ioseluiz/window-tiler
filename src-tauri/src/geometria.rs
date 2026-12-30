@@ -221,6 +221,42 @@ pub fn centrar(actual: Rect, area: Rect) -> Rect {
     centrar_tamano(area, actual.ancho, actual.alto)
 }
 
+/// Lleva una ventana de un monitor a otro conservando su posicion y tamano
+/// **relativos** al area util.
+///
+/// Conservar los pixeles no sirve: una ventana que ocupa la mitad izquierda de
+/// una pantalla de 1920 tiene que seguir ocupando la mitad izquierda al pasar
+/// a una de 1440, no quedarse en 960 px sueltos. Lo que se traslada es la
+/// proporcion.
+///
+/// El resultado se acota al area destino: con redondeos y ventanas que ya
+/// asomaban por un borde, el calculo proporcional puede sobresalir un pixel.
+pub fn trasladar(actual: Rect, origen: Rect, destino: Rect) -> Rect {
+    let ancho = reescalar(actual.ancho, origen.ancho, destino.ancho).min(destino.ancho);
+    let alto = reescalar(actual.alto, origen.alto, destino.alto).min(destino.alto);
+
+    let x = destino.x + reescalar(actual.x - origen.x, origen.ancho, destino.ancho);
+    let y = destino.y + reescalar(actual.y - origen.y, origen.alto, destino.alto);
+
+    Rect::nuevo(
+        x.clamp(destino.x, destino.derecha() - ancho),
+        y.clamp(destino.y, destino.abajo() - alto),
+        ancho,
+        alto,
+    )
+}
+
+/// Regla de tres en `i64`: `valor * hasta / desde`.
+///
+/// En `i32` el producto desborda con facilidad (2512 * 1920 ya son 4,8
+/// millones, pero una ventana ancha en una pantalla 4K se acerca al limite).
+fn reescalar(valor: i32, desde: i32, hasta: i32) -> i32 {
+    if desde == 0 {
+        return valor;
+    }
+    (valor as i64 * hasta as i64 / desde as i64) as i32
+}
+
 /// Centra un tamano dentro del area, recortandolo si no cabe.
 fn centrar_tamano(area: Rect, ancho: i32, alto: i32) -> Rect {
     let ancho = ancho.min(area.ancho);
@@ -468,6 +504,70 @@ mod pruebas {
         let r = centrar(gigante, area);
 
         assert_eq!(r, area, "no debe sobresalir del area util");
+    }
+
+    #[test]
+    fn trasladar_conserva_la_mitad_izquierda_al_cambiar_de_monitor() {
+        let origen = primario();
+        let destino = vertical();
+        let media = mitad(origen, Mitad::Izquierda, 0);
+
+        let r = trasladar(media, origen, destino);
+
+        // Sigue siendo la mitad izquierda, ahora de 1440 de ancho.
+        assert_eq!(r.x, destino.x);
+        assert_eq!(r.ancho, destino.ancho / 2);
+        assert_eq!(r.y, destino.y);
+        assert_eq!(r.alto, destino.alto);
+    }
+
+    #[test]
+    fn trasladar_hacia_la_x_negativa_y_de_vuelta() {
+        let a = primario();
+        let b = vertical();
+        let ventana = Rect::nuevo(480, 288, 960, 576); // un cuarto centrado
+
+        let en_b = trasladar(ventana, a, b);
+        assert!(en_b.x >= b.x && en_b.derecha() <= b.derecha());
+        assert!(en_b.y >= b.y && en_b.abajo() <= b.abajo());
+
+        // El viaje de vuelta no tiene por que ser exacto al pixel (hay dos
+        // divisiones enteras por medio), pero si quedar muy cerca.
+        let de_vuelta = trasladar(en_b, b, a);
+        assert!((de_vuelta.x - ventana.x).abs() <= 2, "{de_vuelta:?}");
+        assert!(
+            (de_vuelta.ancho - ventana.ancho).abs() <= 2,
+            "{de_vuelta:?}"
+        );
+    }
+
+    #[test]
+    fn trasladar_nunca_deja_la_ventana_fuera_del_destino() {
+        let origen = primario();
+        let destino = vertical();
+        // Ventana que ya asomaba por el borde derecho del monitor de origen.
+        let asomada = Rect::nuevo(1700, 1000, 600, 400);
+
+        let r = trasladar(asomada, origen, destino);
+
+        assert!(r.x >= destino.x);
+        assert!(r.y >= destino.y);
+        assert!(r.derecha() <= destino.derecha());
+        assert!(r.abajo() <= destino.abajo());
+    }
+
+    #[test]
+    fn trasladar_entre_monitores_identicos_no_cambia_el_tamano() {
+        let a = Rect::nuevo(0, 0, 1920, 1152);
+        let b = Rect::nuevo(1920, 0, 1920, 1152);
+        let ventana = Rect::nuevo(300, 200, 800, 600);
+
+        let r = trasladar(ventana, a, b);
+
+        assert_eq!(r.ancho, 800);
+        assert_eq!(r.alto, 600);
+        assert_eq!(r.x, 1920 + 300);
+        assert_eq!(r.y, 200);
     }
 
     #[test]
