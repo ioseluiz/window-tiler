@@ -3,6 +3,7 @@ name = "window_tiler"
 version = "0.1.0"
 description = "Gestor de ventanas por atajos de teclado para Windows"
 authors = ["ioseluiz"]
+license = "MIT"
 edition = "2024"
 rust-version = "1.85"
 

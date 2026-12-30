@@ -11,9 +11,24 @@ usa `Ctrl`+`Alt` como modificador, así que las dos cosas conviven.
 Vive en la bandeja del sistema, arranca con Windows, funciona **sin red** y se
 instala sin permisos de administrador.
 
-> **Estado:** funcionalmente completo para la v0.1. Las 20 acciones funcionan en
-> ambos monitores, la aplicación vive en la bandeja, arranca con Windows y los
-> atajos se reasignan desde la ventana de ajustes.
+## Instalación
+
+Descarga `WindowTiler_x.y.z_x64-setup.exe` de la
+[última release](https://github.com/ioseluiz/window-tiler/releases/latest) y
+ejecútalo. Se instala en `%LOCALAPPDATA%\WindowTiler` **sin pedir permisos de
+administrador**. Requiere el WebView2 Runtime, que viene de serie en Windows 11.
+
+Al arrancar no abre ninguna ventana: deja su icono en la bandeja. Desde ahí se
+abren los ajustes y se activa el arranque con Windows.
+
+Cifras medidas en la máquina de desarrollo:
+
+| | |
+|---|---|
+| Instalador | 1,20 MB |
+| Ejecutable | 3,39 MB |
+| Arranque hasta que el atajo responde | 0,69 s |
+| Memoria en reposo | 29 MB |
 
 ## Qué lo diferencia
 
@@ -26,7 +41,7 @@ instala sin permisos de administrador.
 - **Coordenadas negativas.** Un monitor colocado a la izquierda del primario se
   maneja igual que cualquier otro.
 
-## Atajos previstos
+## Atajos
 
 | Acción | Atajo | Ciclo al repetir |
 |---|---|---|
@@ -104,7 +119,7 @@ Con la aplicación en marcha, esta comprobación recorre las acciones sobre una
 ventana real y mide el resultado al píxel:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scriptserificar_acciones.ps1
+powershell -ExecutionPolicy Bypass -File scripts\verificar_acciones.ps1
 ```
 
 Calcula lo esperado a partir del monitor donde caiga la ventana, así que vale
@@ -135,6 +150,41 @@ acción, y devuelve un rectángulo. Todo lo demás solo traduce entre esa funci�
 pura y las llamadas al sistema. Es lo que hace que la aritmética de reparto sea
 comprobable sin abrir una ventana.
 
+## Decisiones de diseño
+
+**Los bordes invisibles se miden en cada colocación.** Desde Vista,
+`GetWindowRect` devuelve el marco incluyendo un borde de redimensionado
+transparente, y `SetWindowPos` posiciona ese marco externo. Pasarle las
+coordenadas del área de trabajo deja la ventana visiblemente metida hacia
+dentro. La diferencia contra `DWMWA_EXTENDED_FRAME_BOUNDS` cambia de una
+aplicación a otra —5 px en el Bloc de notas— así que no se cachea.
+
+**Las fracciones se guardan como numerador y denominador, no como `f64`.** Con
+coma flotante y redondeos independientes, tres tercios no suman el ancho de la
+pantalla y queda una línea muerta entre ventanas. Dos franjas contiguas derivan
+su borde compartido de la misma división entera y encajan al píxel.
+
+**`Ctrl`+`Alt` en vez de apropiarse de `Win`+flechas.** Robarle esas
+combinaciones al shell exigiría un hook de teclado de bajo nivel
+(`WH_KEYBOARD_LL`), que es frágil y es justo el patrón que marca el antivirus
+corporativo. Como efecto secundario, Snap sigue funcionando.
+
+**Deshacer vuelve al inicio de la secuencia, no al paso anterior.** La secuencia
+sigue viva mientras la ventana esté donde WindowTiler la dejó, aunque se cambie
+de acción; encadenar tres atajos y deshacer devuelve al punto de partida.
+
+**El ciclo de tamaños no caduca.** No hay temporizador: si vuelves a una ventana
+diez minutos después sin haberla tocado, repetir el atajo sigue el ciclo. Un
+plazo solo sorprendería.
+
+**Un atajo necesita al menos un modificador.** Una tecla suelta registrada como
+atajo global se la tragaría en todas las aplicaciones del sistema, y el usuario
+se quedaría sin poder escribirla ni forma evidente de entender por qué.
+
+**La captura usa `event.code` y no `event.key`.** `code` identifica la posición
+física de la tecla, así que el atajo no se mueve de sitio al cambiar la
+distribución del teclado.
+
 ## Publicar una versión
 
 Sube `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` a la misma versión,
@@ -150,4 +200,4 @@ release de GitHub.
 
 ## Licencia
 
-Pendiente de decidir.
+MIT. Ver [LICENSE](LICENSE).

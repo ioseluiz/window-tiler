@@ -1,6 +1,6 @@
 # Comprobacion de extremo a extremo de las acciones de colocacion.
 #
-#     powershell -ExecutionPolicy Bypass -File scriptserificar_acciones.ps1
+#     powershell -ExecutionPolicy Bypass -File scripts\verificar_acciones.ps1
 #
 # Requiere WindowTiler ya en marcha. Abre el Bloc de notas, le manda cada atajo
 # y mide el marco VISIBLE con DWMWA_EXTENDED_FRAME_BOUNDS, que es lo unico que
