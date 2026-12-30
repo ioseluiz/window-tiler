@@ -7,9 +7,9 @@ use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, HWND};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowPlacement, IsWindow,
-    IsWindowVisible, SET_WINDOW_POS_FLAGS, SW_RESTORE, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED,
-    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, WINDOWPLACEMENT,
-    WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    IsWindowVisible, IsZoomed, SET_WINDOW_POS_FLAGS, SW_MAXIMIZE, SW_RESTORE, SW_SHOWMAXIMIZED,
+    SW_SHOWMINIMIZED, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow,
+    WINDOWPLACEMENT, WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 
 use crate::geometria::Rect;
@@ -52,6 +52,43 @@ impl fmt::Display for Error {
             Error::Win32(codigo) => write!(f, "Windows rechazo la operacion: {codigo}"),
         }
     }
+}
+
+/// Convierte un handle a entero, para poder guardarlo en un `static`.
+///
+/// `HWND` no es `Send`, y lo unico que se necesita de el entre llamadas es su
+/// identidad. El entero no se usa nunca como puntero sin volver a pasar por
+/// `a_handle`, y toda ventana se revalida con `sigue_viva` antes de tocarla.
+pub fn a_entero(hwnd: HWND) -> isize {
+    hwnd.0 as isize
+}
+
+pub fn a_handle(ventana: isize) -> HWND {
+    HWND(ventana as *mut core::ffi::c_void)
+}
+
+/// Comprueba que un handle guardado sigue correspondiendo a una ventana real.
+pub fn sigue_viva(ventana: isize) -> bool {
+    // SAFETY: `IsWindow` esta hecha precisamente para validar handles dudosos;
+    // acepta cualquier valor y devuelve falso si no es una ventana.
+    unsafe { IsWindow(a_handle(ventana)) }.as_bool()
+}
+
+/// Rectangulo visible actual de una ventana.
+pub fn rect_actual(hwnd: HWND) -> Option<Rect> {
+    marco::rect_visible(hwnd).map(marco::a_caja)
+}
+
+/// Si la ventana esta maximizada ahora mismo.
+pub fn esta_maximizada(hwnd: HWND) -> bool {
+    // SAFETY: solo lee el estado de presentacion de la ventana.
+    unsafe { IsZoomed(hwnd) }.as_bool()
+}
+
+/// Devuelve una ventana al estado maximizado.
+pub fn maximizar_nativo(hwnd: HWND) {
+    // SAFETY: solo cambia el estado de presentacion de la ventana.
+    let _ = unsafe { ShowWindow(hwnd, SW_MAXIMIZE) };
 }
 
 /// Ventana en primer plano, si es una de las que tiene sentido colocar.

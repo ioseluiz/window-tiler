@@ -73,3 +73,57 @@ body {
   margin: 0;
   color: var(--error);
 }
+
+/* Tabla de atajos */
+.atajos {
+  width: 100%;
+  margin: 16px 0 0;
+  border-collapse: collapse;
+}
+
+.atajos th {
+  padding: 0 0 8px;
+  color: var(--texto-sutil);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--borde);
+}
+
+.atajos td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.atajos tr:last-child td {
+  border-bottom: none;
+}
+
+.celda-atajo {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 7px;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  /* El borde inferior mas grueso da el relieve de una tecla sin recurrir a
+     sombras, que en modo oscuro se pierden. */
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+
+.mas {
+  margin: 0 3px;
+  color: var(--texto-sutil);
+}

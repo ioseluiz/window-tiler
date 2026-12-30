@@ -10,6 +10,7 @@ mod acciones;
 mod atajos;
 mod comandos;
 mod geometria;
+mod historial;
 mod marco;
 mod monitores;
 mod ventanas;
@@ -38,7 +39,10 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        .invoke_handler(tauri::generate_handler![comandos::estado])
+        .invoke_handler(tauri::generate_handler![
+            comandos::estado,
+            comandos::catalogo
+        ])
         .setup(|app| {
             atajos::registrar_en_arranque(app);
             Ok(())
