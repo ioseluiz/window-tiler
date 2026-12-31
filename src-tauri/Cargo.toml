@@ -1,6 +1,6 @@
 [package]
 name = "window_tiler"
-version = "0.1.0"
+version = "0.1.1"
 description = "Gestor de ventanas por atajos de teclado para Windows"
 authors = ["ioseluiz"]
 license = "MIT"

@@ -1,36 +1,37 @@
-Primera versión de WindowTiler: coloca la ventana activa con atajos de teclado,
-al estilo de Rectangle en macOS.
+Corrige un caso en el que los atajos no hacían nada: cuando se lanzan desde un
+panel de botones en vez de con el teclado.
 
-**Instalación.** Descarga `WindowTiler_0.1.0_x64-setup.exe` y ejecútalo. Se
-instala en `%LOCALAPPDATA%\WindowTiler` sin pedir permisos de administrador.
-Requiere el WebView2 Runtime, presente de serie en Windows 11.
+**Actualiza si usas WindowTiler desde un lanzador.** Con la v0.1.0 esas teclas
+no funcionan. Si solo usas el teclado, la v0.1.0 ya te servía.
 
-Al arrancar no abre ninguna ventana: deja su icono en la bandeja, y desde ahí se
-abren los ajustes y se activa el arranque con Windows.
+### Qué cambia
 
-### Qué hace
+**Los atajos ya funcionan desde un panel de botones.** Al pulsar una tecla de un
+panel —MiDeck, un Stream Deck, cualquier lanzador— ese panel se lleva el primer
+plano, y para cuando llegaba la pulsación la ventana que tenías delante ya no era
+la activa. WindowTiler se quedaba sin nada sobre lo que actuar y no pasaba nada.
 
-- **Mitades** con `Ctrl+Alt`+flechas. Repetir el atajo recorre ½ → ⅓ → ⅔.
-- **Esquinas** en `Ctrl+Alt`+`U`/`I`/`J`/`K`, que forman un cuadrado en el teclado.
-- **Tercios** en `Ctrl+Alt`+`D`/`F`/`G` y dos tercios en `E`/`T`.
-- **Maximizar**, casi maximizar al 90 %, maximizar altura y centrar.
-- **Deshacer** con `Ctrl+Alt+Retroceso`, que vuelve al punto de partida.
-- **Mover entre pantallas** con `Ctrl+Alt+Mayús`+`→`/`←`.
-- Los atajos se **reasignan desde la ventana de ajustes** y se aplican al
-  instante, sin reiniciar.
+Ahora recuerda cuál fue la última ventana colocable que estuvo en primer plano y
+actúa sobre ella cuando lo que hay delante no sirve. También arregla el caso de
+una paleta flotante o el escritorio.
 
-### Dos detalles que marcan la diferencia
+**WindowTiler ya no se coloca a sí mismo.** La ventana de ajustes tiene marco y
+es redimensionable, así que pasaba todos los filtros: un atajo pulsado con los
+ajustes delante los colocaba a ellos.
 
-**Sin huecos.** Desde Vista, Windows añade a las ventanas un borde de
-redimensionado invisible, y colocarlas con las coordenadas de la pantalla las
-deja metidas hacia dentro. WindowTiler lo mide en cada colocación, así que los
-bordes quedan pegados.
+### Para usarlo desde MiDeck
 
-**Consciente de la orientación.** En un monitor vertical los tercios se reparten
-como filas y no como columnas estrechas. Los monitores en coordenada negativa
-—a la izquierda del primario— se manejan igual que cualquier otro.
+El repositorio trae un script que deja montado un sub-deck con las acciones:
 
-### Medido
+```
+python scripts/anadir_a_mideck.py --aplicar
+```
 
-Instalador de 1,20 MB, 29 MB de memoria en reposo y 0,69 s desde que arranca
-hasta que el primer atajo responde. Funciona en local, sin tocar la red.
+Hace copia de seguridad antes de escribir y se puede volver a ejecutar sin
+duplicar nada.
+
+### Instalación
+
+Descarga `WindowTiler_0.1.1_x64-setup.exe` y ejecútalo. Se instala en
+`%LOCALAPPDATA%\WindowTiler` sin pedir permisos de administrador. Requiere el
+WebView2 Runtime, presente de serie en Windows 11.
